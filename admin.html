@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23f97316'/><text x='50' y='66' font-size='52' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='white'>K</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script><title>Admin Dashboard — Kitab Hub</title><meta name="description" content="Librarian-only admin dashboard — library statistics, popular books and recent activity."></head><body><div class="shell"><aside class="side">
+<a class="brand" href="index.html"><span class="brand-ic">📚</span> Kitab Hub</a>
+<nav class="snav">
+<a href="index.html" data-p="index.html">▦ Dashboard</a>
+<a href="catalog.html" data-p="catalog.html">📖 Catalog</a>
+<a href="members.html" data-p="members.html" class="lib-link">👥 Members</a>
+<a href="loans.html" data-p="loans.html">🔖 Loans</a>
+<a href="fines.html" data-p="fines.html">💰 Fines</a>
+<a href="requests.html" data-p="requests.html">✉️ Requests</a>
+<a href="reports.html" data-p="reports.html" class="lib-link">📊 Reports</a>
+<a href="admin.html" data-p="admin.html" class="lib-link">🛠️ Admin Dashboard</a>
+<a href="profile.html" data-p="profile.html">⚙️ My Profile</a>
+</nav>
+<div class="side-foot"><span class="dot"></span><span id="dbBadge">Checking data…</span></div>
+</aside><div class="main"><header class="top">
+<div class="search">🔎 <input id="globalSearch" placeholder="Search books, members, ISBN…"></div>
+<div class="top-right"><span class="date" id="todayDate"></span><span class="badge" id="userBtn">Guest</span>
+<button class="btn ghost sm" id="logoutBtn" hidden>Logout</button>
+<button class="btn sm" id="authOpenBtn">Login / Sign Up</button>
+<a class="btn sm" href="loans.html">+ New Issue</a></div></header>
+<main class="content">
+<div id="adminGate" class="card pad" hidden><h3 style="margin-top:0">Restricted Area</h3><p style="color:var(--muted)">The Admin Dashboard is visible to the librarian only. Members do not have access to library-wide statistics, member records or reports.</p><a class="btn" href="librarian.html">Go to Librarian Login</a></div>
+<div id="adminBody" hidden>
+<p class="hello">Admin Dashboard — full library overview.</p>
+<section class="stats">
+ <div class="stat hero-stat"><span class="stat-ic">📚</span><p>Total Books</p><h3 id="stBooks">–</h3><small>in the collection</small></div>
+ <div class="stat"><span class="stat-ic blue">👥</span><p>Members</p><h3 id="stMembers">–</h3><small>registered readers</small></div>
+ <div class="stat"><span class="stat-ic amber">🔖</span><p>Books On Loan</p><h3 id="stLoans">–</h3><small>currently issued</small></div>
+ <div class="stat"><span class="stat-ic purple">💰</span><p>Outstanding Fines</p><h3 id="stFines">–</h3><small>unpaid late fees</small></div>
+</section>
+<section class="grid2">
+ <div class="card"><div class="card-head"><div><h3>Peak Traffic Hours</h3><p>Footfall throughout the day · peak 5:00 PM</p></div><span class="chip">Today</span></div>
+ <div class="bars"><div style="--h:22%"><span>8a</span></div><div style="--h:30%"><span>9a</span></div><div style="--h:38%"><span>10a</span></div><div style="--h:34%"><span>11a</span></div><div style="--h:48%"><span>12p</span></div><div style="--h:55%"><span>1p</span></div><div style="--h:62%"><span>2p</span></div><div style="--h:70%"><span>3p</span></div><div style="--h:82%"><span>4p</span></div><div class="peak" style="--h:100%"><span>5p</span></div><div style="--h:64%"><span>6p</span></div><div style="--h:44%"><span>7p</span></div><div style="--h:30%"><span>8p</span></div></div></div>
+ <div class="card"><div class="card-head"><div><h3>Collection by Category</h3><p>Share of all books</p></div></div>
+ <div class="donut-wrap"><div class="donut" id="catDonut"><span id="catTotal">–</span><small>books</small></div><div class="legend" id="catLegend"></div></div></div>
+</section>
+<section class="grid2">
+ <div class="card"><div class="card-head"><div><h3>Most Popular Books</h3><p>Top titles ranked by checkouts</p></div></div><div id="popularList" class="popular"></div></div>
+ <div class="card"><div class="card-head"><div><h3>Recent Loans</h3><p>Latest issues & returns</p></div></div><div id="recentLoans" class="list"></div></div>
+</section>
+</div>
+</main></div></div><footer class="foot">Kitab Hub — Library Management System · Staff: <a href="librarian.html">Librarian Login</a> · <span id="footDb"></span></footer>
+<script src="js/app.js"></script></body></html>

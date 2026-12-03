@@ -8,11 +8,12 @@
 <nav class="snav">
 <a href="index.html" data-p="index.html">▦ Dashboard</a>
 <a href="catalog.html" data-p="catalog.html">📖 Catalog</a>
-<a href="members.html" data-p="members.html">👥 Members</a>
+<a href="members.html" data-p="members.html" class="lib-link">👥 Members</a>
 <a href="loans.html" data-p="loans.html">🔖 Loans</a>
 <a href="fines.html" data-p="fines.html">💰 Fines</a>
 <a href="requests.html" data-p="requests.html">✉️ Requests</a>
-<a href="reports.html" data-p="reports.html">📊 Reports</a>
+<a href="reports.html" data-p="reports.html" class="lib-link">📊 Reports</a>
+<a href="admin.html" data-p="admin.html" class="lib-link">🛠️ Admin Dashboard</a>
 <a href="profile.html" data-p="profile.html">⚙️ My Profile</a>
 </nav>
 <div class="side-foot"><span class="dot"></span><span id="dbBadge">Checking data…</span></div>
@@ -28,7 +29,7 @@
 <label>Password<input required type="password" id="lPass" placeholder="••••••••"></label>
 <button class="btn big" type="submit">Login to Panel</button><p class="msg" id="libMsg"></p>
 </form>
-<section id="libPanel" hidden>
+<section id="libPanel" hidden><p class="row" style="margin:14px 0"><a class="btn" href="admin.html">Open Admin Dashboard</a></p>
 <h3 class="mt">Add / Edit Book (FR-3)</h3>
 <form id="bookForm" class="grid-form card pad">
 <input type="hidden" id="bId">

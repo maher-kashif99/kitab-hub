@@ -3,16 +3,17 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23f97316'/><text x='50' y='66' font-size='52' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='white'>K</text></svg>">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js"></script><title>Kitab Hub — Library Dashboard</title><meta name="description" content="Kitab Hub library dashboard — checkouts, borrowers, fines, popular books and peak hours."></head><body><div class="shell"><aside class="side">
+<script src="js/config.js"></script><title>Kitab Hub — Library</title><meta name="description" content="Kitab Hub library dashboard — checkouts, borrowers, fines, popular books and peak hours."></head><body><div class="shell"><aside class="side">
 <a class="brand" href="index.html"><span class="brand-ic">📚</span> Kitab Hub</a>
 <nav class="snav">
 <a href="index.html" data-p="index.html">▦ Dashboard</a>
 <a href="catalog.html" data-p="catalog.html">📖 Catalog</a>
-<a href="members.html" data-p="members.html">👥 Members</a>
+<a href="members.html" data-p="members.html" class="lib-link">👥 Members</a>
 <a href="loans.html" data-p="loans.html">🔖 Loans</a>
 <a href="fines.html" data-p="fines.html">💰 Fines</a>
 <a href="requests.html" data-p="requests.html">✉️ Requests</a>
-<a href="reports.html" data-p="reports.html">📊 Reports</a>
+<a href="reports.html" data-p="reports.html" class="lib-link">📊 Reports</a>
+<a href="admin.html" data-p="admin.html" class="lib-link">🛠️ Admin Dashboard</a>
 <a href="profile.html" data-p="profile.html">⚙️ My Profile</a>
 </nav>
 <div class="side-foot"><span class="dot"></span><span id="dbBadge">Checking data…</span></div>
@@ -23,22 +24,13 @@
 <button class="btn sm" id="authOpenBtn">Login / Sign Up</button>
 <a class="btn sm" href="loans.html">+ New Issue</a></div></header>
 <main class="content">
-<p class="hello" id="helloLine">Your library is buzzing — here is today's picture.</p>
-<section class="stats">
- <div class="stat hero-stat"><span class="stat-ic">📚</span><p>Total Books</p><h3 id="stBooks">–</h3><small>in the collection</small></div>
- <div class="stat"><span class="stat-ic blue">👥</span><p>Members</p><h3 id="stMembers">–</h3><small>registered readers</small></div>
- <div class="stat"><span class="stat-ic amber">🔖</span><p>Books On Loan</p><h3 id="stLoans">–</h3><small>currently issued</small></div>
- <div class="stat"><span class="stat-ic purple">💰</span><p>Outstanding Fines</p><h3 id="stFines">–</h3><small>unpaid late fees</small></div>
-</section>
-<section class="grid2">
- <div class="card"><div class="card-head"><div><h3>Peak Traffic Hours</h3><p>Footfall throughout the day · peak 5:00 PM</p></div><span class="chip">Today</span></div>
- <div class="bars"><div style="--h:22%"><span>8a</span></div><div style="--h:30%"><span>9a</span></div><div style="--h:38%"><span>10a</span></div><div style="--h:34%"><span>11a</span></div><div style="--h:48%"><span>12p</span></div><div style="--h:55%"><span>1p</span></div><div style="--h:62%"><span>2p</span></div><div style="--h:70%"><span>3p</span></div><div style="--h:82%"><span>4p</span></div><div class="peak" style="--h:100%"><span>5p</span></div><div style="--h:64%"><span>6p</span></div><div style="--h:44%"><span>7p</span></div><div style="--h:30%"><span>8p</span></div></div></div>
- <div class="card"><div class="card-head"><div><h3>Collection by Category</h3><p>Share of all books</p></div></div>
- <div class="donut-wrap"><div class="donut" id="catDonut"><span id="catTotal">–</span><small>books</small></div><div class="legend" id="catLegend"></div></div></div>
-</section>
-<section class="grid2">
- <div class="card"><div class="card-head"><div><h3>Most Popular Books</h3><p>Top titles ranked by checkouts</p></div><a class="chip link" href="catalog.html">View all →</a></div><div id="popularList" class="popular"></div></div>
- <div class="card"><div class="card-head"><div><h3>Recent Loans</h3><p>Latest issues & returns</p></div><a class="chip link" href="loans.html">All loans →</a></div><div id="recentLoans" class="list"></div></div>
+<p class="hello" id="helloLine">Welcome to Kitab Hub — find your next book.</p>
+<section class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Browse the Collection</h3><p style="color:var(--muted);margin-top:0">Search thousands of titles by name, author or category. Books that are out on loan can be requested — you will be notified when they return.</p><div class="row"><a class="btn" href="catalog.html">Open Catalog</a><a class="btn ghost" href="requests.html">Request a Book</a></div></section>
+<h3 style="margin:18px 0 10px">Popular Right Now</h3>
+<div id="homeBooks" class="book-grid"></div>
+<section class="grid2" style="margin-top:16px">
+ <div class="card"><h3 style="margin-top:0">My Library</h3><div id="mySummary" class="list"></div><div class="row" style="margin-top:10px"><a class="btn sm" href="loans.html">My Loans</a><a class="btn sm ghost" href="fines.html">My Fines</a><a class="btn sm ghost" href="profile.html">My Profile</a></div></div>
+ <div class="card"><h3 style="margin-top:0">Library Hours</h3><p style="color:var(--muted)">Monday – Saturday · 8:00 AM – 8:00 PM<br>Peak hours: 5:00 PM. Standard loan period is 14 days; late returns are fined Rs 20 per day.</p></div>
 </section>
 </main></div></div><footer class="foot">Kitab Hub — Library Management System · Staff: <a href="librarian.html">Librarian Login</a> · <span id="footDb"></span></footer>
 <script src="js/app.js"></script></body></html>
