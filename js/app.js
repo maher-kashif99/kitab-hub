@@ -32,6 +32,10 @@ async function loadSb(){ if(!sb) return; try{
   save(); }catch(e){ console.warn('Supabase load failed, using local data', e); } }
 
 function render(){
+  document.querySelectorAll('.lib-link').forEach(a=>{ a.style.display = isLib() ? '' : 'none'; });
+  const ag=$('#adminGate'), ab=$('#adminBody'); if(ag&&ab){ ag.hidden = isLib(); ab.hidden = !isLib(); }
+  const mg=$('#memberGate'); if(mg){ mg.hidden = isLib(); const grid=$('#memberGrid'); if(grid) grid.style.display = isLib() ? '' : 'none'; }
+  const rg=$('#reportGate'); if(rg){ rg.hidden = isLib(); const rc=$('#reportCard'); if(rc) rc.style.display = isLib() ? '' : 'none'; const rd=$('#reportDetail'); if(rd) rd.style.display = isLib() ? '' : 'none'; }
   document.querySelectorAll('.snav a').forEach(a=>{ if(a.dataset.p === (location.pathname.split('/').pop()||'index.html')) a.classList.add('active'); });
   const td=$('#todayDate'); if(td) td.textContent = new Date().toLocaleDateString('en-GB',{weekday:'long', day:'numeric', month:'long', year:'numeric'});
   const bdg=$('#dbBadge'); if(bdg) bdg.textContent = sb ? 'Supabase: Connected' : 'Demo Mode';
@@ -44,13 +48,18 @@ function render(){
   if($('#stBooks')) $('#stBooks').textContent = books.reduce((a,b)=>a+b.copies_total,0);
   if($('#stMembers')) $('#stMembers').textContent = members.length || '—';
   if($('#stLoans')) $('#stLoans').textContent = loans.filter(l=>l.status==='issued').length;
-  if($('#fOut') || $('#stFines')){ const out=fines.filter(f=>f.status==='unpaid').reduce((a,f)=>a+f.amount,0); if($('#stFines')) $('#stFines').textContent='Rs '+out; if($('#fOut')) $('#fOut').textContent='Rs '+out; }
-  if($('#fPaid')) $('#fPaid').textContent = 'Rs ' + fines.filter(f=>f.status==='paid').reduce((a,f)=>a+f.amount,0);
+  if($('#fOut') || $('#stFines')){ const fscope = isLib() ? fines : (user ? fines.filter(f=>f.member_email===user.email) : []); const out=fscope.filter(f=>f.status==='unpaid').reduce((a,f)=>a+f.amount,0); if($('#stFines')) $('#stFines').textContent='Rs '+out; if($('#fOut')) $('#fOut').textContent='Rs '+out; }
+  if($('#fPaid')) $('#fPaid').textContent = 'Rs ' + (isLib() ? fines : (user ? fines.filter(f=>f.member_email===user.email) : [])).filter(f=>f.status==='paid').reduce((a,f)=>a+f.amount,0);
   if($('#popularList')){ const pop=[...books].sort((a,b)=>b.times_borrowed-a.times_borrowed).slice(0,5); const max=pop[0]?.times_borrowed||1;
     $('#popularList').innerHTML = pop.map((b,i)=>`<div class="pop"><span class="rank">0${i+1}</span><div><strong>${b.title}</strong><small>${b.author} · ${b.category}</small><div class="cover"><i style="width:${Math.round(b.times_borrowed/max*100)}%"></i></div></div><strong>${b.times_borrowed} ↗</strong></div>`).join(''); }
   if($('#recentLoans')) $('#recentLoans').innerHTML = loans.slice(0,5).map(l=>`<div><strong>${l.book_title}</strong> — ${l.member_email}<br><small>${l.status} · due ${l.due_date}${l.status==='issued'&&daysLate(l.due_date)>0?' · <b style="color:var(--red)">overdue '+daysLate(l.due_date)+'d</b>':''}</small></div>`).join('') || '<div>No loans yet.</div>';
   if($('#catDonut')){ const cats={}; books.forEach(b=>cats[b.category]=(cats[b.category]||0)+b.copies_total); const tot=Object.values(cats).reduce((a,c)=>a+c,0); $('#catTotal').textContent=tot;
     $('#catLegend').innerHTML = Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([c,n],i)=>`<span><i style="background:${['#f97316','#2f9e9e','#7c5cd6','#e8a13a','#e5484d'][i]}"></i>${c} — ${Math.round(n/tot*100)}%</span>`).join(''); }
+  if($('#homeBooks')){ const pop=[...books].sort((a,b)=>b.times_borrowed-a.times_borrowed).slice(0,8);
+    $('#homeBooks').innerHTML = pop.map((b,i)=>`<div class="book"><div class="bcover" style="background:${COVERS[i%COVERS.length]}">📖</div><h3>${b.title}</h3><p>${b.author}</p><p>${b.category}</p><span class="pill ${b.copies_available>0?'ok':'out'}">${b.copies_available>0? b.copies_available+' available' : 'On loan'}</span>${b.copies_available>0?`<button class="btn sm" onclick="issueQuick(${b.id})">Issue Book</button>`:`<button class="btn ghost sm" onclick="requestBook('${b.title.replace(/'/g,"")}')">Request This Book</button>`}</div>`).join(''); }
+  if($('#mySummary')){ if(!user) $('#mySummary').innerHTML='<div>Sign in to see your loans, fines and requests.</div>';
+    else { const my=loans.filter(l=>l.member_email===user.email); const myF=fines.filter(f=>f.member_email===user.email&&f.status==='unpaid');
+      $('#mySummary').innerHTML = `<div><strong>${my.filter(l=>l.status==='issued').length}</strong> book(s) currently on loan</div><div><strong>${my.length}</strong> total loans in your history</div><div><strong>Rs ${myF.reduce((a,f)=>a+f.amount,0)}</strong> outstanding fines</div>`; } }
   // Catalog
   const cf=$('#catFilter'); if(cf && cf.options.length<=1){ [...new Set(books.map(b=>b.category))].forEach(c=>{ const o=document.createElement('option'); o.textContent=c; cf.appendChild(o); }); }
   if($('#bookGrid')){ const q=($('#bookSearch')?.value||'').toLowerCase(), cat=cf?.value||'';
@@ -61,11 +70,15 @@ function render(){
   const mf=$('#memberForm'); if(mf) mf.hidden = !isLib();
   if($('#memberGrid')) $('#memberGrid').innerHTML = members.length ? members.map(m=>`<div class="card"><h3 style="margin:0">${m.name}</h3><p style="color:var(--muted);margin:4px 0">${m.email}</p><p style="margin:2px 0">${m.phone||''} · ${m.role}</p><p style="margin:2px 0"><small>Loans: ${loans.filter(l=>l.member_email===m.email&&l.status==='issued').length} active · History: ${loans.filter(l=>l.member_email===m.email).length}</small></p>${isLib()?`<button class="btn ghost sm" onclick="delMember('${m.email}')">Delete</button>`:''}</div>`).join('') : '<p>No members yet — new sign-ups will appear here.</p>';
   // Loans
-  if($('#loanList')) $('#loanList').innerHTML = loans.length ? loans.map(l=>{ const late=l.status==='issued'?daysLate(l.due_date):0; return `<div class="${late>0?'overdue':''}"><strong>${l.book_title}</strong> → ${l.member_name||l.member_email}<br><small>Issued ${l.issue_date} · Due ${l.due_date} · ${l.status}${l.return_date?' · Returned '+l.return_date:''}${late>0?` · <b style="color:var(--red)">${late} days late — fine Rs ${late*FINE_PER_DAY}</b>`:''}${l.fine_amount?` · Fine Rs ${l.fine_amount}`:''}</small>${l.status==='issued'?`<br><button class="btn sm" style="margin-top:7px" onclick="returnBook(${l.id})">Return Book</button>`:''}</div>` }).join('') : '<div>No loans yet.</div>';
+  const ie=$('#iEmail'); if(ie && user && !isLib()){ ie.value=user.email; ie.readOnly=true; const inm=$('#iName'); if(inm && !inm.value) inm.value=user.name||''; }
+  const visLoans = isLib() ? loans : (user ? loans.filter(l=>l.member_email===user.email) : []);
+  if($('#loanList')) $('#loanList').innerHTML = visLoans.length ? visLoans.map(l=>{ const late=l.status==='issued'?daysLate(l.due_date):0; return `<div class="${late>0?'overdue':''}"><strong>${l.book_title}</strong> → ${l.member_name||l.member_email}<br><small>Issued ${l.issue_date} · Due ${l.due_date} · ${l.status}${l.return_date?' · Returned '+l.return_date:''}${late>0?` · <b style="color:var(--red)">${late} days late — fine Rs ${late*FINE_PER_DAY}</b>`:''}${l.fine_amount?` · Fine Rs ${l.fine_amount}`:''}</small>${l.status==='issued'?`<br><button class="btn sm" style="margin-top:7px" onclick="returnBook(${l.id})">Return Book</button>`:''}</div>` }).join('') : '<div>No loans to show.</div>';
   // Fines
-  if($('#fineList')) $('#fineList').innerHTML = fines.length ? fines.map(f=>`<div><strong>Rs ${f.amount}</strong> — ${f.book_title||''} · ${f.member_email}<br><small>${f.days_late} din late · ${f.status}</small>${f.status==='unpaid'?`<br><button class="btn sm" style="margin-top:7px" onclick="payFine(${f.id})">Mark Paid</button>`:''}</div>`).join('') : '<div>No fines — all books are being returned on time.</div>';
+  const visFines = isLib() ? fines : (user ? fines.filter(f=>f.member_email===user.email) : []);
+  if($('#fineList')) $('#fineList').innerHTML = visFines.length ? visFines.map(f=>`<div><strong>Rs ${f.amount}</strong> — ${f.book_title||''} · ${f.member_email}<br><small>${f.days_late} din late · ${f.status}</small>${f.status==='unpaid'?`<br><button class="btn sm" style="margin-top:7px" onclick="payFine(${f.id})">Mark Paid</button>`:''}</div>`).join('') : '<div>No fines — all books are being returned on time.</div>';
   // Requests + notifications
-  if($('#reqList')) $('#reqList').innerHTML = requests.length ? requests.map(r=>`<div><strong>${r.book_title}</strong> — ${r.member_email}<br><small>${r.status}</small></div>`).join('') : '<div>No requests yet.</div>';
+  const visReqs = isLib() ? requests : (user ? requests.filter(r=>r.member_email===user.email) : []);
+  if($('#reqList')) $('#reqList').innerHTML = visReqs.length ? visReqs.map(r=>`<div><strong>${r.book_title}</strong> — ${r.member_email}<br><small>${r.status}</small></div>`).join('') : '<div>No requests yet.</div>';
   if($('#notifList')){ const mine = user ? notifs.filter(n=>!n.user_email||n.user_email===user.email) : notifs; $('#notifList').innerHTML = mine.slice(0,8).map(n=>`<div>${n.message}<br><small>${n.at||''}</small></div>`).join('') || '<div>No notifications yet.</div>'; }
   // Librarian manage books
   const lp=$('#libPanel'); if(lp) lp.hidden = !isLib();
