@@ -59,17 +59,38 @@
     }
   }
 
-  /* ---------- Auth: login ---------- */
+  /* ---------- Auth: login (role toggle: Member / Librarian) ---------- */
+  let loginMode = 'member';
+  const MODES = {
+    member: { title: 'Member Login', sub: 'For Students & Staff — sign in to borrow books, track your loans, requests and fines.', btn: 'Login as Member' },
+    librarian: { title: 'Librarian Login', sub: 'Library staff only — sign in to manage books, copies, issues, fines and reports.', btn: 'Login as Librarian' }
+  };
+  function applyLoginMode() {
+    document.querySelectorAll('.rt-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === loginMode));
+    const m = MODES[loginMode];
+    if ($('#loginTitle')) $('#loginTitle').textContent = m.title;
+    if ($('#loginSub')) $('#loginSub').textContent = m.sub;
+    if ($('#loginBtn')) $('#loginBtn').textContent = m.btn;
+    if ($('#loginMsg')) $('#loginMsg').innerHTML = '';
+  }
+  document.querySelectorAll('.rt-btn').forEach(b => b.addEventListener('click', () => { loginMode = b.dataset.mode; applyLoginMode(); }));
+  if ($('#loginForm')) applyLoginMode();
+
   on('#loginForm', 'submit', async e => {
     e.preventDefault();
     const email = $('#liEmail').value.trim(), pw = $('#liPass').value, msg = $('#loginMsg');
     if (sb) {
       const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) { msg.innerHTML = '<span class="err">Sign-in failed: ' + esc(error.message) + '</span>'; return; }
-      const u = data.user; setUser({ id: u.id, email: u.email, name: u.user_metadata?.full_name || u.email, role: u.user_metadata?.role || 'member' });
+      const u = data.user;
+      let role = u.user_metadata?.role || 'member', name = u.user_metadata?.full_name || u.email;
+      try { const { data: prof } = await sb.from('profiles').select('role,full_name').eq('id', u.id).single(); if (prof) { role = prof.role || role; name = prof.full_name || name; } } catch (err) {}
+      if (loginMode === 'librarian' && role !== 'librarian') { await sb.auth.signOut(); setUser(null); msg.innerHTML = '<span class="err">This account is not a librarian account. Please switch to Member Login.</span>'; return; }
+      setUser({ id: u.id, email: u.email, name, role });
     } else {
       const du = DEMO_USERS.find(x => x.email === email && x.password === pw) || store.get('localUsers', []).find(x => x.email === email && x.password === pw);
       if (!du) { msg.innerHTML = '<span class="err">Sign-in failed: invalid email or password.</span>'; return; }
+      if (loginMode === 'librarian' && du.role !== 'librarian') { msg.innerHTML = '<span class="err">This account is not a librarian account. Please switch to Member Login.</span>'; return; }
       setUser({ name: du.name, email: du.email, role: du.role, member_type: du.member_type });
     }
     location.href = isLib() ? 'admin/dashboard.html' : 'member/dashboard.html';

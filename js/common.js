@@ -122,7 +122,7 @@ const DEMO_USERS = [
 function setUser(u) { user = u; store.set('user', u); }
 async function syncSession() {
   if (!sb) return;
-  try { const { data } = await sb.auth.getSession(); if (data?.session) { const u = data.session.user; setUser({ id: u.id, email: u.email, name: u.user_metadata?.full_name || u.email, role: u.user_metadata?.role || 'member' }); } } catch (e) {}
+  try { const { data } = await sb.auth.getSession(); if (data?.session) { const u = data.session.user; let role = u.user_metadata?.role || 'member', name = u.user_metadata?.full_name || u.email; try { const { data: prof } = await sb.from('profiles').select('role,full_name').eq('id', u.id).single(); if (prof) { role = prof.role || role; name = prof.full_name || name; } } catch (e) {} setUser({ id: u.id, email: u.email, name, role }); } } catch (e) {}
 }
 async function signOut() { if (sb) { try { await sb.auth.signOut(); } catch (e) {} } setUser(null); location.href = relBase() + 'index.html'; }
 function isLib() { return user && (user.role === 'librarian' || user.email === 'librarian@kitabhub.com'); }
