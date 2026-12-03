@@ -3,17 +3,32 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2307332a'/><text x='50' y='67' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23c9a227'>K</text></svg>">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js"></script><title>Login — Kitab Hub</title><meta name="description" content="Sign in to your Kitab Hub account."></head>
+<script src="js/config.js"></script><title>Login — Kitab Hub</title><meta name="description" content="Sign in to Kitab Hub as a member or as the librarian."></head>
 <body><header class="pnav" id="pnav"></header>
-<div class="auth-wrap"><form class="auth-card" id="loginForm">
-<a class="logo" href="index.html"><span class="ic">📚</span>Kitab<em>Hub</em></a>
-<h1>Welcome back</h1><p class="sub">Sign in to your member or librarian account.</p>
+<div class="auth-wrap"><div class="auth-panel">
+<aside class="auth-side">
+<a class="logo" href="index.html" style="color:#fff"><span class="ic">📚</span>Kitab<em>Hub</em></a>
+<h2>Your library,<br>organised beautifully.</h2>
+<p>Sign in with the role that matches your account — each role opens its own dashboard.</p>
+<ul class="auth-points">
+<li><strong>Member Login</strong>For Students &amp; Staff — borrow books, track due dates, place requests and pay fines.</li>
+<li><strong>Librarian Login</strong>Library staff only — manage books and copies, issue &amp; return, fines and reports.</li>
+</ul>
+<p class="auth-note">Not sure which one is yours? Students and teaching staff always use Member Login.</p>
+</aside>
+<form class="auth-card flat" id="loginForm">
+<div class="role-toggle" role="tablist" aria-label="Choose how you want to sign in">
+<button type="button" class="rt-btn active" data-mode="member">Member Login</button>
+<button type="button" class="rt-btn" data-mode="librarian">Librarian Login</button>
+</div>
+<h1 id="loginTitle">Member Login</h1>
+<p class="sub" id="loginSub">For Students &amp; Staff — sign in to borrow books, track your loans, requests and fines.</p>
 <label>Email address<input required type="email" id="liEmail" placeholder="you@example.com" autocomplete="email"></label>
 <label>Password<input required type="password" id="liPass" placeholder="Your password" autocomplete="current-password"></label>
-<button class="btn big" type="submit">Login</button>
+<button class="btn big" type="submit" id="loginBtn">Login as Member</button>
 <p class="msg" id="loginMsg"></p>
-<p class="sub">New to Kitab Hub? <a href="register.html">Create an account</a> · <a href="forgot-password.html">Forgot password?</a></p>
-</form></div><footer class="footer"><div class="container"><div class="footer-grid">
+<p class="sub">New to Kitab Hub? <a href="register.html">Create a member account</a> · <a href="forgot-password.html">Forgot password?</a></p>
+</form></div></div><footer class="footer"><div class="container"><div class="footer-grid">
 <div><a class="logo" href="index.html" style="color:#fff"><span class="ic" style="background:rgba(255,255,255,.12)">📚</span>Kitab<em>Hub</em></a>
 <p style="font-size:14.5px;max-width:340px">A modern library management system for educational institutions — books, members, loans, fines and requests in one place.</p></div>
 <div><h4>Explore</h4><ul><li><a href="catalog.html">Browse Books</a></li><li><a href="services.html">Library Services</a></li><li><a href="about.html">About Kitab Hub</a></li><li><a href="contact.html">Contact Us</a></li></ul></div>
