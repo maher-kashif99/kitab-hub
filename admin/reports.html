@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2307332a'/><text x='50' y='67' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23c9a227'>K</text></svg>">
+<link rel="stylesheet" href="../styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script><title>Reports & Analytics — Kitab Hub</title><meta name="description" content="Library reports."></head>
+<body><div class="shell"><aside class="side" id="dside"></aside><div class="dmain"><header class="dtop" id="dtop"></header>
+<main class="dcontent">
+<h1 class="ptitle">Reports & Analytics</h1><p class="psub">All figures are computed from actual database records — nothing is hardcoded.</p>
+<div class="card"><div class="grid-form">
+<label>From date<input type="date" id="repFrom"></label><label>To date<input type="date" id="repTo"></label>
+<button class="btn" id="genReport" type="button">Generate Report</button>
+<button class="btn ghost" id="exportCsv" type="button">Export Transactions CSV</button></div>
+<div id="reportBox" style="margin-top:14px">Choose a date range (optional) and generate the report.</div></div>
+<div id="reportDetail" class="list mt"></div></main></div></div>
+<script src="../js/common.js"></script><script src="../js/admin.js"></script></body></html>

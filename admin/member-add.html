@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2307332a'/><text x='50' y='67' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23c9a227'>K</text></svg>">
+<link rel="stylesheet" href="../styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script><title>Add New Member — Kitab Hub</title><meta name="description" content="Add a member record."></head>
+<body><div class="shell"><aside class="side" id="dside"></aside><div class="dmain"><header class="dtop" id="dtop"></header>
+<main class="dcontent">
+<h1 class="ptitle">Add New Member</h1><p class="psub">Create a member record. The member signs in after registering an account with the same email.</p>
+<form id="memberForm" class="grid-form card">
+<label>Full name<input required id="mName" placeholder="Full name"></label>
+<label>Email<input required type="email" id="mEmail" placeholder="member@example.com"></label>
+<label>Phone<input id="mPhone" placeholder="Phone number"></label>
+<label>Registration number<input id="mReg" placeholder="e.g. 2024-SE-001"></label>
+<label>Department<input id="mDept" placeholder="e.g. Computer Science"></label>
+<label>Member type<select id="mType"><option>Student</option><option>Staff</option></select></label>
+<button class="btn" type="submit">Add Member</button><p class="msg" id="memberMsg"></p></form></main></div></div>
+<script src="../js/common.js"></script><script src="../js/admin.js"></script></body></html>

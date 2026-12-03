@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2307332a'/><text x='50' y='67' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23c9a227'>K</text></svg>">
+<link rel="stylesheet" href="../styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script><title>Add New Book — Kitab Hub</title><meta name="description" content="Add a new book."></head>
+<body><div class="shell"><aside class="side" id="dside"></aside><div class="dmain"><header class="dtop" id="dtop"></header>
+<main class="dcontent">
+<h1 class="ptitle">Add New Book</h1><p class="psub">Create a book record; physical copies are generated automatically from the total copies count. The cover image loads from the ISBN.</p>
+
+<form id="bookAddForm" class="grid-form card">
+<input type="hidden" id="bId">
+<label>Title<input required id="bTitle" placeholder="Book title"></label>
+<label>Author<input required id="bAuthor" placeholder="Author name"></label>
+<label>Category<input required id="bCategory" placeholder="e.g. Fiction"></label>
+<label>ISBN<input id="bIsbn" placeholder="ISBN (used for the cover image)"></label>
+<label>Publisher<input id="bPublisher" placeholder="Publisher"></label>
+<label>Publication year<input type="number" id="bYear" placeholder="e.g. 2020"></label>
+<label>Shelf location<input id="bShelf" placeholder="e.g. A-01"></label>
+<label>Total copies (new books)<input type="number" id="bCopies" value="3" min="1"></label>
+<label style="grid-column:1/-1">Description<textarea id="bDesc" rows="3" placeholder="Short description"></textarea></label>
+<button class="btn" type="submit">Save Book</button><p class="msg" id="bookMsg"></p></form>
+<p class="row mt"><a class="btn ghost" href="books.html">Go to Manage Books</a></p></main></div></div>
+<script src="../js/common.js"></script><script src="../js/admin.js"></script></body></html>
