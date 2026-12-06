@@ -49,7 +49,22 @@ function seedCopies(books) { const out = []; books.forEach(b => { for (let i = 1
 const SEED_TX = [
   { id: 1, member_email: 'student@kitabhub.com', member_name: 'Demo Student', book_id: 6, book_title: 'The Alchemist', copy_id: 29, issue_date: addDays(today(), -20), due_date: addDays(today(), -6), return_date: null, status: 'issued', fine_amount: 120, fine_status: 'pending' },
   { id: 2, member_email: 'student@kitabhub.com', member_name: 'Demo Student', book_id: 1, book_title: 'The Midnight Library', copy_id: 1, issue_date: addDays(today(), -9), due_date: addDays(today(), 5), return_date: null, status: 'issued', fine_amount: 0, fine_status: 'none' },
-  { id: 3, member_email: 'staff@kitabhub.com', member_name: 'Demo Staff', book_id: 4, book_title: 'Introduction to Algorithms', copy_id: 17, issue_date: addDays(today(), -30), due_date: addDays(today(), -16), return_date: addDays(today(), -14), status: 'returned', fine_amount: 40, fine_status: 'paid' }
+  { id: 3, member_email: 'staff@kitabhub.com', member_name: 'Demo Staff', book_id: 4, book_title: 'Introduction to Algorithms', copy_id: 17, issue_date: addDays(today(), -30), due_date: addDays(today(), -16), return_date: addDays(today(), -14), status: 'returned', fine_amount: 40, fine_status: 'paid' },
+  { id: 4, member_email: 'student@kitabhub.com', member_name: 'Demo Student', book_id: 5, book_title: 'Clean Code', copy_id: 21, issue_date: addDays(today(), -32), due_date: addDays(today(), -18), return_date: addDays(today(), -14), status: 'returned', fine_amount: 80, fine_status: 'pending' },
+  { id: 5, member_email: 'student@kitabhub.com', member_name: 'Demo Student', book_id: 2, book_title: 'Atomic Habits', copy_id: 7, issue_date: addDays(today(), -40), due_date: addDays(today(), -26), return_date: addDays(today(), -23), status: 'returned', fine_amount: 60, fine_status: 'partially_paid' },
+  { id: 6, member_email: 'student@kitabhub.com', member_name: 'Demo Student', book_id: 16, book_title: '1984', copy_id: 61, issue_date: addDays(today(), -50), due_date: addDays(today(), -36), return_date: addDays(today(), -34), status: 'returned', fine_amount: 40, fine_status: 'paid' },
+  { id: 7, member_email: 'student@kitabhub.com', member_name: 'Demo Student', book_id: 7, book_title: 'Sapiens: A Brief History of Humankind', copy_id: 25, issue_date: addDays(today(), -24), due_date: addDays(today(), -10), return_date: addDays(today(), -5), status: 'returned', fine_amount: 100, fine_status: 'verification_pending' }
+];
+/* Sample dummy receipt shown with the seeded Sapiens payment, so the screenshot
+   verification flow can be demonstrated end to end without a real payment. */
+function sampleReceipt() {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='470'><rect width='360' height='470' rx='18' fill='#ffffff'/><rect width='360' height='86' rx='18' fill='#0e7a5f'/><text x='180' y='38' font-family='Arial' font-size='22' font-weight='bold' fill='#ffffff' text-anchor='middle'>JazzCash</text><text x='180' y='64' font-family='Arial' font-size='14' fill='#d8e9e0' text-anchor='middle'>Payment Successful</text><circle cx='180' cy='128' r='26' fill='#e3f4ec'/><text x='180' y='138' font-family='Arial' font-size='26' fill='#0a5c48' text-anchor='middle'>✓</text><text x='180' y='188' font-family='Arial' font-size='30' font-weight='bold' fill='#1f2421' text-anchor='middle'>Rs 100.00</text><text x='30' y='238' font-family='Arial' font-size='14' fill='#6b7670'>Sent to</text><text x='330' y='238' font-family='Arial' font-size='14' font-weight='bold' fill='#1f2421' text-anchor='end'>Kitab Hub Library</text><text x='30' y='268' font-family='Arial' font-size='14' fill='#6b7670'>Account</text><text x='330' y='268' font-family='Arial' font-size='14' font-weight='bold' fill='#1f2421' text-anchor='end'>0300 0000000</text><text x='30' y='298' font-family='Arial' font-size='14' fill='#6b7670'>Sent by</text><text x='330' y='298' font-family='Arial' font-size='14' font-weight='bold' fill='#1f2421' text-anchor='end'>Demo Student</text><text x='30' y='328' font-family='Arial' font-size='14' fill='#6b7670'>Transaction ID</text><text x='330' y='328' font-family='Arial' font-size='14' font-weight='bold' fill='#1f2421' text-anchor='end'>JC88412026</text><text x='30' y='358' font-family='Arial' font-size='14' fill='#6b7670'>Purpose</text><text x='330' y='358' font-family='Arial' font-size='14' font-weight='bold' fill='#1f2421' text-anchor='end'>Library fine</text><text x='180' y='410' font-family='Arial' font-size='12' fill='#6b7670' text-anchor='middle'>Dummy demo receipt — no real money was transferred.</text><text x='180' y='432' font-family='Arial' font-size='12' fill='#6b7670' text-anchor='middle'>Kitab Hub · Fine payment</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+const SEED_PAYMENTS = [
+  { id: 9001, fine_id: 7, member_email: 'student@kitabhub.com', book_title: 'Sapiens: A Brief History of Humankind', amount: 100, method: 'jazzcash', sender_name: 'Demo Student', transaction_ref: 'JC88412026', screenshot_url: sampleReceipt(), verification_status: 'pending_verification', rejection_reason: '', created_at: addDays(today(), -1) },
+  { id: 9002, fine_id: 5, member_email: 'student@kitabhub.com', book_title: 'Atomic Habits', amount: 30, method: 'cash', sender_name: '', transaction_ref: '', screenshot_url: '', verification_status: 'verified', rejection_reason: '', created_at: addDays(today(), -20) },
+  { id: 9003, fine_id: 6, member_email: 'student@kitabhub.com', book_title: '1984', amount: 40, method: 'cash', sender_name: '', transaction_ref: '', screenshot_url: '', verification_status: 'verified', rejection_reason: '', created_at: addDays(today(), -33) }
 ];
 
 /* ---------- Central data object ---------- */
@@ -59,7 +74,7 @@ const DB = {
   members: store.get('members', []),
   transactions: store.get('transactions', null) || JSON.parse(JSON.stringify(SEED_TX)),
   fines: store.get('fines', []),
-  finePayments: store.get('finePayments', []),
+  finePayments: store.get('finePayments', null) || JSON.parse(JSON.stringify(SEED_PAYMENTS)),
   requests: store.get('requests', []),
   notifications: store.get('notifications', []),
   emailLogs: store.get('emailLogs', []),
@@ -70,7 +85,7 @@ const DB = {
 if (!DB.copies) DB.copies = seedCopies(DB.books);
 if (!DB.categories) DB.categories = [...new Set(DB.books.map(b => b.category))].map((name, i) => ({ id: i + 1, name }));
 if (!DB.authors) DB.authors = [...new Set(DB.books.map(b => b.author))].map((name, i) => ({ id: i + 1, name, bio: '' }));
-if (!DB.fines.length) DB.fines = DB.transactions.filter(t => t.fine_amount > 0).map((t, i) => ({ id: i + 1, transaction_id: t.id, member_email: t.member_email, book_title: t.book_title, days_late: Math.round(t.fine_amount / 20), amount: t.fine_amount, paid_amount: t.fine_status === 'paid' ? t.fine_amount : 0, status: t.fine_status === 'paid' ? 'paid' : 'pending', created_at: t.issue_date }));
+if (!DB.fines.length) DB.fines = DB.transactions.filter(t => t.fine_amount > 0).map(t => ({ id: t.id, transaction_id: t.id, member_email: t.member_email, book_title: t.book_title, days_late: Math.round(t.fine_amount / 20), amount: t.fine_amount, paid_amount: t.fine_status === 'paid' ? t.fine_amount : (t.fine_status === 'partially_paid' ? Math.floor(t.fine_amount / 2) : 0), status: ['paid', 'partially_paid', 'verification_pending'].includes(t.fine_status) ? t.fine_status : 'pending', created_at: t.issue_date }));
 function persist() { store.set('books', DB.books); store.set('copies', DB.copies); store.set('members', DB.members); store.set('transactions', DB.transactions); store.set('fines', DB.fines); store.set('finePayments', DB.finePayments); store.set('requests', DB.requests); store.set('notifications', DB.notifications); store.set('emailLogs', DB.emailLogs); store.set('categories', DB.categories); store.set('authors', DB.authors); store.set('settings', DB.settings); }
 async function push(table, fn) { if (!sb) return; try { await fn(sb.from(table)); } catch (e) { /* v2 table may not exist yet — local cache remains authoritative in dev mode */ } }
 
@@ -82,8 +97,12 @@ const PAY_METHODS = [
   { id: 'bank', name: 'Bank Transfer', account_title: 'Kitab Hub Library', account_number: 'PK36 DUMM 0000 0000 0000 0000', hint: 'Transfer the fine amount to this IBAN from any banking app, and save the receipt screenshot.' }
 ];
 const payMethodName = id => (PAY_METHODS.find(m => m.id === id)?.name || id || '');
-const pendingPaymentFor = fineId => DB.finePayments.find(p => String(p.fine_id) === String(fineId) && p.verification_status === 'pending_verification');
-const paymentsForFine = fineId => DB.finePayments.filter(p => String(p.fine_id) === String(fineId));
+/* Payments match a fine by id, or by member + book title when the payment was
+   recorded against a local seed fine whose remote id differs. */
+const paymentMatchesFine = (p, fine) => fine && (String(p.fine_id) === String(fine.id ?? fine) || (typeof fine === 'object' && p.book_title && p.book_title === fine.book_title && p.member_email === fine.member_email));
+const pendingPaymentFor = fine => DB.finePayments.find(p => paymentMatchesFine(p, fine) && p.verification_status === 'pending_verification');
+const paymentsForFine = fine => DB.finePayments.filter(p => paymentMatchesFine(p, fine));
+const findFineForPayment = p => DB.fines.find(f => String(f.id) === String(p.fine_id)) || DB.fines.find(f => p.book_title && f.book_title === p.book_title && f.member_email === p.member_email);
 /* Read an image file (upload, paste or drop) and shrink it so screenshots stay small in storage. */
 function readScreenshot(file) {
   return new Promise((resolve, reject) => {
@@ -119,7 +138,7 @@ async function loadRemote() {
     if (b.data?.length) DB.books = b.data;
     if (p.data?.length) DB.members = p.data.map(x => ({ id: x.id, name: x.full_name, email: x.email, phone: x.phone || '', role: x.role, registration_no: x.registration_no || '', department: x.department || '', member_type: x.member_type || 'Student', status: x.status || 'active', created_at: x.created_at }));
     if (t.data) DB.transactions = t.data;
-    if (f.data) DB.fines = f.data;
+    if (f.data?.length) { const remoteKeys = new Set(f.data.map(x => x.member_email + '|' + x.book_title + '|' + x.amount)); const localOnlyFines = DB.fines.filter(x => !remoteKeys.has(x.member_email + '|' + x.book_title + '|' + x.amount)); DB.fines = [...localOnlyFines, ...f.data]; }
     if (fp?.data?.length) { const remotePays = fp.data.map(x => ({ id: x.id, fine_id: x.fine_id, member_email: x.member_email || '', book_title: x.book_title || '', amount: x.amount, method: x.method || 'cash', sender_name: x.sender_name || '', transaction_ref: x.transaction_ref || '', screenshot_url: x.screenshot_url || '', verification_status: x.verification_status || 'verified', rejection_reason: x.rejection_reason || '', created_at: x.created_at || '' })); const remoteIds = new Set(remotePays.map(x => String(x.id))); const localOnly = DB.finePayments.filter(x => !remoteIds.has(String(x.id)) && x.screenshot_url); DB.finePayments = [...localOnly, ...remotePays]; }
     if (r.data) DB.requests = r.data;
     if (c.data?.length) DB.copies = c.data;

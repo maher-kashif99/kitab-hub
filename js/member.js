@@ -41,12 +41,14 @@
     const render = () => {
       $('#fineList').innerHTML = myFines().map(f => {
         const due = f.amount - (f.paid_amount || 0);
-        const pend = pendingPaymentFor(f.id);
-        const last = paymentsForFine(f.id)[0];
+        const pend = pendingPaymentFor(f);
+        const last = paymentsForFine(f)[0];
         let html = `<div><strong>Rs ${f.amount}</strong> — ${esc(f.book_title || '')}<br><small>${f.days_late} day(s) late · Status: ${statusLabel(f.status)} · Paid so far: Rs ${f.paid_amount || 0}${due > 0 && f.status !== 'waived' ? ' · Amount due: Rs ' + due : ''}</small>`;
         if (pend) html += `<br><span class="badge wait">Payment submitted — awaiting librarian verification</span><br><small>You sent Rs ${pend.amount} via ${esc(payMethodName(pend.method))}${pend.transaction_ref ? ' · Ref: ' + esc(pend.transaction_ref) : ''} on ${esc(String(pend.created_at || '').slice(0, 10))}. Your fine will be marked paid once the librarian verifies your screenshot.</small>`;
         else if (last && last.verification_status === 'rejected') html += `<br><span class="badge bad">Last payment was not verified</span>${last.rejection_reason ? `<br><small>Reason: ${esc(last.rejection_reason)}. Please check the payment and submit a clear screenshot again.</small>` : ''}`;
         else if (last && last.verification_status === 'verified') html += `<br><small>Last online payment verified: Rs ${last.amount} via ${esc(payMethodName(last.method))}.</small>`;
+        const pays = paymentsForFine(f);
+        if (pays.length) html += pays.map(p => `<div class="verify-row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><div class="verify-info"><strong>Your payment: Rs ${p.amount}</strong> via ${esc(payMethodName(p.method))}<br><small>${p.sender_name ? 'Sender: ' + esc(p.sender_name) + ' · ' : ''}${p.transaction_ref ? 'Transaction ID: ' + esc(p.transaction_ref) + ' · ' : ''}Submitted: ${esc(String(p.created_at || '').slice(0, 10))}</small><br><span class="badge ${p.verification_status === 'verified' ? 'okb' : (p.verification_status === 'rejected' ? 'bad' : 'wait')}">${p.verification_status === 'verified' ? 'Verified' : (p.verification_status === 'rejected' ? 'Not verified' : 'Awaiting verification')}</span>${p.screenshot_url ? ` <button class="btn small ghost" onclick="viewMyShot(${p.id})">View Screenshot</button>` : ''}</div>${p.screenshot_url ? `<button class="shot-thumb" onclick="viewMyShot(${p.id})" title="View your payment screenshot"><img src="${p.screenshot_url}" alt="Your submitted payment screenshot"></button>` : ''}</div>`).join('');
         if (f.status !== 'paid' && f.status !== 'waived' && !pend) html += `<br><button class="btn small" style="margin-top:7px" onclick="payFine(${f.id})">${openFineId === f.id ? 'Close Payment Form' : 'Pay Fine Online'}</button>`;
         return html + '</div>';
       }).join('') || '<div>No fines on your account.</div>';
@@ -90,6 +92,8 @@
       dz.addEventListener('paste', e => { const item = [...(e.clipboardData?.items || [])].find(x => /^image\//.test(x.type)); if (item) { e.preventDefault(); take(item.getAsFile()); } });
       dz.focus();
     };
+    window.viewMyShot = pid => { const p = DB.finePayments.find(x => String(x.id) === String(pid)); if (!p || !p.screenshot_url) return; const box = $('#shotModal'); if (box) box.innerHTML = `<div class="modal-back" onclick="if(event.target===this)closeMyShot()"><div class="modal-card"><h3>My Payment Screenshot — Rs ${p.amount} via ${esc(payMethodName(p.method))}</h3><p><small>${esc(p.book_title || '')}${p.transaction_ref ? ' · Transaction ID: ' + esc(p.transaction_ref) : ''} · Status: ${p.verification_status === 'verified' ? 'Verified' : (p.verification_status === 'rejected' ? 'Not verified' : 'Awaiting verification')}</small></p><img src="${p.screenshot_url}" alt="My submitted payment screenshot"><div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeMyShot()">Close</button></div></div></div>`; };
+    window.closeMyShot = () => { const box = $('#shotModal'); if (box) box.innerHTML = ''; };
     window.clearShot = e => { if (e) e.stopPropagation(); captureDraft(); shotData = ''; renderPanel(); };
     window.payFine = id => { openFineId = openFineId === id ? null : id; shotData = ''; draft = {}; render(); const p = $('#payFormPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     window.submitFinePayment = id => {
