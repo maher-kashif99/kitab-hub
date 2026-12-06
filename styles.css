@@ -98,7 +98,9 @@ table.tbl td{padding:10px 13px;border-top:1px solid var(--line);font-size:14px;v
 
 /* ===== Dashboard shell (member + admin) ===== */
 .shell{display:grid;grid-template-columns:238px 1fr;min-height:100vh}
-.side{background:var(--forest);color:#d8e9e0;padding:20px 14px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh;z-index:60}
+.side{background:var(--forest);color:#d8e9e0;padding:20px 14px;display:flex;flex-direction:column;gap:16px;position:sticky;top:0;height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;z-index:60;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+.side::-webkit-scrollbar{width:6px}.side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:99px}
+.side .snav{flex-shrink:0}.side .logo{flex-shrink:0}
 .side .logo{color:#fff}.side .logo .ic{background:rgba(255,255,255,.12)}
 .snav{display:grid;gap:3px}
 .snav a{color:#c4dacf;padding:10px 13px;border-radius:9px;font-weight:600;font-size:14.5px;display:flex;gap:10px;align-items:center}
