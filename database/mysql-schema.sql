@@ -68,7 +68,7 @@ CREATE TABLE transactions (
   return_date DATE NULL,
   status ENUM('issued','returned') NOT NULL DEFAULT 'issued',
   fine_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
-  fine_status ENUM('none','pending','paid','waived') NOT NULL DEFAULT 'none',
+  fine_status ENUM('none','pending','paid','waived','verification_pending') NOT NULL DEFAULT 'none',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_tx_member (member_id), INDEX idx_tx_status (status)
 );
@@ -79,14 +79,21 @@ CREATE TABLE fines (
   days_late INT NOT NULL DEFAULT 0,
   amount DECIMAL(10,2) NOT NULL,
   paid_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
-  status ENUM('pending','partially_paid','paid','waived') NOT NULL DEFAULT 'pending',
+  status ENUM('pending','partially_paid','paid','waived','verification_pending') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE fine_payments (
   id INT AUTO_INCREMENT PRIMARY KEY,
   fine_id INT NOT NULL REFERENCES fines(id) ON DELETE CASCADE,
+  member_email VARCHAR(190),
+  book_title VARCHAR(255),
   amount DECIMAL(10,2) NOT NULL,
-  method ENUM('cash','simulated') NOT NULL DEFAULT 'cash',
+  method ENUM('cash','simulated','jazzcash','easypaisa','bank') NOT NULL DEFAULT 'cash',
+  sender_name VARCHAR(190),
+  transaction_ref VARCHAR(120),
+  screenshot_url TEXT,  -- member's payment screenshot (data URL in the demo, file URL in production)
+  verification_status ENUM('pending_verification','verified','rejected') NOT NULL DEFAULT 'verified',
+  rejection_reason TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE book_requests (
