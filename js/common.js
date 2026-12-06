@@ -59,6 +59,7 @@ const DB = {
   members: store.get('members', []),
   transactions: store.get('transactions', null) || JSON.parse(JSON.stringify(SEED_TX)),
   fines: store.get('fines', []),
+  finePayments: store.get('finePayments', []),
   requests: store.get('requests', []),
   notifications: store.get('notifications', []),
   emailLogs: store.get('emailLogs', []),
@@ -70,12 +71,41 @@ if (!DB.copies) DB.copies = seedCopies(DB.books);
 if (!DB.categories) DB.categories = [...new Set(DB.books.map(b => b.category))].map((name, i) => ({ id: i + 1, name }));
 if (!DB.authors) DB.authors = [...new Set(DB.books.map(b => b.author))].map((name, i) => ({ id: i + 1, name, bio: '' }));
 if (!DB.fines.length) DB.fines = DB.transactions.filter(t => t.fine_amount > 0).map((t, i) => ({ id: i + 1, transaction_id: t.id, member_email: t.member_email, book_title: t.book_title, days_late: Math.round(t.fine_amount / 20), amount: t.fine_amount, paid_amount: t.fine_status === 'paid' ? t.fine_amount : 0, status: t.fine_status === 'paid' ? 'paid' : 'pending', created_at: t.issue_date }));
-function persist() { store.set('books', DB.books); store.set('copies', DB.copies); store.set('members', DB.members); store.set('transactions', DB.transactions); store.set('fines', DB.fines); store.set('requests', DB.requests); store.set('notifications', DB.notifications); store.set('emailLogs', DB.emailLogs); store.set('categories', DB.categories); store.set('authors', DB.authors); store.set('settings', DB.settings); }
+function persist() { store.set('books', DB.books); store.set('copies', DB.copies); store.set('members', DB.members); store.set('transactions', DB.transactions); store.set('fines', DB.fines); store.set('finePayments', DB.finePayments); store.set('requests', DB.requests); store.set('notifications', DB.notifications); store.set('emailLogs', DB.emailLogs); store.set('categories', DB.categories); store.set('authors', DB.authors); store.set('settings', DB.settings); }
 async function push(table, fn) { if (!sb) return; try { await fn(sb.from(table)); } catch (e) { /* v2 table may not exist yet — local cache remains authoritative in dev mode */ } }
+
+/* ---------- Online fine payment (dummy demo accounts + screenshot verification) ---------- */
+/* Demo accounts only: no real payment gateway is connected and no real money moves. */
+const PAY_METHODS = [
+  { id: 'jazzcash', name: 'JazzCash', account_title: 'Kitab Hub Library', account_number: '0300 0000000', hint: 'Open JazzCash, send the fine amount to this number, and save the confirmation screenshot.' },
+  { id: 'easypaisa', name: 'Easypaisa', account_title: 'Kitab Hub Library', account_number: '0345 0000000', hint: 'Open Easypaisa, send the fine amount to this number, and save the confirmation screenshot.' },
+  { id: 'bank', name: 'Bank Transfer', account_title: 'Kitab Hub Library', account_number: 'PK36 DUMM 0000 0000 0000 0000', hint: 'Transfer the fine amount to this IBAN from any banking app, and save the receipt screenshot.' }
+];
+const payMethodName = id => (PAY_METHODS.find(m => m.id === id)?.name || id || '');
+const pendingPaymentFor = fineId => DB.finePayments.find(p => String(p.fine_id) === String(fineId) && p.verification_status === 'pending_verification');
+const paymentsForFine = fineId => DB.finePayments.filter(p => String(p.fine_id) === String(fineId));
+/* Read an image file (upload, paste or drop) and shrink it so screenshots stay small in storage. */
+function readScreenshot(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type || '')) { reject(new Error('Please choose an image file (PNG or JPG).')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1100, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That image could not be read. Please try another screenshot.')); };
+    img.src = url;
+  });
+}
 async function loadRemote() {
   if (!sb) return;
   try {
-    const [b, p, t, f, r, s, c, cat, au, cp] = await Promise.all([
+    const [b, p, t, f, r, s, c, cat, au, cp, fp] = await Promise.all([
       sb.from('books').select('*').order('title'), sb.from('profiles').select('*'),
       sb.from('transactions').select('*').order('id', { ascending: false }),
       sb.from('fines').select('*').order('id', { ascending: false }),
@@ -83,12 +113,14 @@ async function loadRemote() {
       sb.from('library_settings').select('*'),
       sb.from('book_copies').select('*'),
       sb.from('categories').select('*'), sb.from('authors').select('*'),
-      sb.from('notifications').select('*').order('id', { ascending: false }).limit(100)
+      sb.from('notifications').select('*').order('id', { ascending: false }).limit(100),
+      sb.from('fine_payments').select('*').order('id', { ascending: false })
     ]);
     if (b.data?.length) DB.books = b.data;
     if (p.data?.length) DB.members = p.data.map(x => ({ id: x.id, name: x.full_name, email: x.email, phone: x.phone || '', role: x.role, registration_no: x.registration_no || '', department: x.department || '', member_type: x.member_type || 'Student', status: x.status || 'active', created_at: x.created_at }));
     if (t.data) DB.transactions = t.data;
     if (f.data) DB.fines = f.data;
+    if (fp?.data?.length) { const remotePays = fp.data.map(x => ({ id: x.id, fine_id: x.fine_id, member_email: x.member_email || '', book_title: x.book_title || '', amount: x.amount, method: x.method || 'cash', sender_name: x.sender_name || '', transaction_ref: x.transaction_ref || '', screenshot_url: x.screenshot_url || '', verification_status: x.verification_status || 'verified', rejection_reason: x.rejection_reason || '', created_at: x.created_at || '' })); const remoteIds = new Set(remotePays.map(x => String(x.id))); const localOnly = DB.finePayments.filter(x => !remoteIds.has(String(x.id)) && x.screenshot_url); DB.finePayments = [...localOnly, ...remotePays]; }
     if (r.data) DB.requests = r.data;
     if (c.data?.length) DB.copies = c.data;
     if (cat.data?.length) DB.categories = cat.data;
