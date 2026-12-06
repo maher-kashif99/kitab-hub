@@ -46,8 +46,11 @@ All other endpoints require `Authorization: Bearer <JWT>`. Librarian endpoints a
 
 | Method | Endpoint | Role | Description |
 |---|---|---|---|
-| GET | `/api/fines` | librarian (all) / member (own) | Fine records with statuses `pending`, `partially_paid`, `paid`, `waived`. |
-| POST | `/api/fines/:id/payments` | librarian / member (simulated) | Record a payment (`cash` or `simulated`); partial payments are supported. |
+| GET | `/api/fines` | librarian (all) / member (own) | Fine records with statuses `pending`, `verification_pending`, `partially_paid`, `paid`, `waived`. |
+| POST | `/api/fines/:id/payments` | librarian / member | Record a payment. Librarian: direct `cash` payment (verified immediately). Member: online payment to a dummy demo account (`jazzcash`, `easypaisa`, `bank`) with `sender_name`, `transaction_ref` and a payment `screenshot` — created with `verification_status = pending_verification`, and the fine moves to `verification_pending`; it does **not** count as paid yet. Partial amounts are supported. |
+| GET | `/api/fines/payments?verification_status=pending_verification` | librarian | Online payments waiting for verification, with member, amount, method, transaction reference and screenshot. |
+| PATCH | `/api/fines/payments/:paymentId/verify` | librarian | Verify a submitted payment: applies its amount to the fine (`paid` or `partially_paid`), marks the payment `verified`, and notifies the member. |
+| PATCH | `/api/fines/payments/:paymentId/reject` | librarian | Reject a submitted payment with a `rejection_reason`: the payment is marked `rejected`, the fine returns to `pending` / `partially_paid`, and the member is notified so they can submit again. |
 | PATCH | `/api/fines/:id/waive` | librarian | Waive a fine. |
 
 ## Requests, Notifications, Reports, Settings
@@ -65,4 +68,5 @@ All other endpoints require `Authorization: Bearer <JWT>`. Librarian endpoints a
 - Members can never issue books or edit catalog/member/transaction records.
 - A copy with an active transaction cannot be issued again; a transaction cannot be returned twice.
 - Fines always use the configured `fine_per_day` at return time.
+- A member's online fine payment never marks a fine paid by itself: it stays `verification_pending` until the librarian verifies the screenshot. Only verified (or librarian-recorded cash) payments increase `paid_amount`. Online accounts shown to members are dummy demo accounts — no real payment gateway is connected.
 - Email failures never block issue/return operations; undelivered mail is logged.
