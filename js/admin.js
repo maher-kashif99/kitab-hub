@@ -14,7 +14,7 @@
   if ($('#aStats')) {
     const active = DB.transactions.filter(t => t.status === 'issued');
     const overdue = active.filter(t => daysLate(t.due_date) > 0);
-    const pendingFines = DB.fines.filter(f => f.status === 'pending' || f.status === 'partially_paid').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
+    const pendingFines = DB.fines.filter(f => f.status === 'pending' || f.status === 'partially_paid' || f.status === 'verification_pending').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
     const cards = [
       ['Total Books', DB.books.length, 'titles in catalog', 0], ['Total Copies', DB.copies.length, 'physical copies', 0],
       ['Available Copies', DB.copies.filter(c => c.status === 'available').length, 'ready to issue', 0],
@@ -169,13 +169,48 @@
 
   /* ---------- Fines admin ---------- */
   if ($('#adminFineList')) {
+    const statusLabel = s => ({ pending: 'Pending', partially_paid: 'Partially Paid', paid: 'Paid', waived: 'Waived', verification_pending: 'Verification Pending' }[s] || String(s).replace(/_/g, ' '));
     const render = () => {
-      $('#adminFineList').innerHTML = DB.fines.map(f => `<div><strong>Rs ${f.amount}</strong> — ${esc(f.book_title || '')} · ${esc(f.member_email)}<br><small>${f.days_late} day(s) late · Status: ${f.status.replace('_', ' ')} · Paid: Rs ${f.paid_amount || 0}</small>${f.status !== 'paid' && f.status !== 'waived' ? `<br><button class="btn small" onclick="recordPay(${f.id})">Record Payment</button> <button class="btn small ghost" onclick="waiveFine(${f.id})">Waive</button>` : ''}</div>`).join('') || '<div>No fines recorded.</div>';
-      const out = DB.fines.filter(f => f.status === 'pending' || f.status === 'partially_paid').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
+      const pendingVers = DB.finePayments.filter(p => p.verification_status === 'pending_verification');
+      const vbox = $('#verifyList');
+      if (vbox) vbox.innerHTML = pendingVers.map(p => { const f = DB.fines.find(x => String(x.id) === String(p.fine_id)); return `<div class="verify-row"><div class="verify-info"><strong>Rs ${p.amount}</strong> — ${esc(p.book_title || f?.book_title || '')} · ${esc(p.member_email || f?.member_email || '')}<br><small>Method: ${esc(payMethodName(p.method))} · Sender: ${esc(p.sender_name || '—')} · Transaction ID: ${esc(p.transaction_ref || '—')} · Submitted: ${esc(String(p.created_at || '').slice(0, 10))}${f ? ' · Fine total Rs ' + f.amount + ' · Already paid Rs ' + (f.paid_amount || 0) : ''}</small><br><button class="btn small" onclick="verifyPayment(${p.id})">Verify &amp; Mark Paid</button> <button class="btn small ghost" onclick="rejectPayment(${p.id})">Reject</button></div>${p.screenshot_url ? `<button class="shot-thumb" onclick="viewShot(${p.id})" title="Open payment screenshot"><img src="${p.screenshot_url}" alt="Payment screenshot submitted by the member"></button>` : '<small>No screenshot attached.</small>'}</div>`; }).join('') || '<div>No online payments are waiting for verification.</div>';
+      const hist = DB.finePayments.filter(p => p.verification_status === 'verified' || p.verification_status === 'rejected').slice(0, 10);
+      if (vbox && hist.length) vbox.innerHTML += '<h3 class="pay-step" style="margin-top:16px">Recent verification decisions</h3>' + hist.map(p => `<div><strong>Rs ${p.amount}</strong> — ${esc(p.book_title || '')} · ${esc(p.member_email || '')}<br><small>${esc(payMethodName(p.method))} · Ref: ${esc(p.transaction_ref || '—')} · <span class="badge ${p.verification_status === 'verified' ? 'okb' : 'bad'}">${p.verification_status}</span>${p.rejection_reason ? ' · Reason: ' + esc(p.rejection_reason) : ''}</small></div>`).join('');
+      $('#adminFineList').innerHTML = DB.fines.map(f => `<div><strong>Rs ${f.amount}</strong> — ${esc(f.book_title || '')} · ${esc(f.member_email)}<br><small>${f.days_late} day(s) late · Status: ${statusLabel(f.status)} · Paid: Rs ${f.paid_amount || 0}</small>${f.status === 'verification_pending' ? '<br><span class="badge wait">Online payment awaiting verification — see the verification queue above</span>' : ''}${f.status !== 'paid' && f.status !== 'waived' && f.status !== 'verification_pending' ? `<br><button class="btn small" onclick="recordPay(${f.id})">Record Cash Payment</button> <button class="btn small ghost" onclick="waiveFine(${f.id})">Waive</button>` : ''}</div>`).join('') || '<div>No fines recorded.</div>';
+      const out = DB.fines.filter(f => f.status === 'pending' || f.status === 'partially_paid' || f.status === 'verification_pending').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
       const col = DB.fines.reduce((a, f) => a + (f.paid_amount || 0), 0);
       $('#fOut').textContent = 'Rs ' + out; $('#fCollected').textContent = 'Rs ' + col;
+      const pv = $('#fPendingVer'); if (pv) pv.textContent = pendingVers.length;
     };
-    window.recordPay = id => { const f = DB.fines.find(x => x.id === id); if (!f) return; const amt = prompt('Payment amount (Rs). Outstanding: ' + (f.amount - (f.paid_amount || 0)), String(f.amount - (f.paid_amount || 0))); if (amt === null) return; const v = Math.max(0, Math.min(+amt || 0, f.amount - (f.paid_amount || 0))); f.paid_amount = (f.paid_amount || 0) + v; f.status = f.paid_amount >= f.amount ? 'paid' : 'partially_paid'; const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = f.status === 'paid' ? 'paid' : 'pending'; push('fines', q => q.update({ status: f.status, paid_amount: f.paid_amount }).eq('id', id)); push('fine_payments', q => q.insert({ fine_id: isNaN(+id) ? null : id, amount: v, method: 'cash' })); persist(); render(); toast('Payment recorded.'); };
+    window.viewShot = pid => { const p = DB.finePayments.find(x => String(x.id) === String(pid)); if (!p || !p.screenshot_url) return; $('#shotModal').innerHTML = `<div class="modal-back" onclick="if(event.target===this)closeShot()"><div class="modal-card"><h3>Payment Screenshot — Rs ${p.amount} via ${esc(payMethodName(p.method))}</h3><p><small>${esc(p.book_title || '')} · ${esc(p.member_email || '')} · Sender: ${esc(p.sender_name || '—')} · Transaction ID: ${esc(p.transaction_ref || '—')}</small></p><img src="${p.screenshot_url}" alt="Full payment screenshot"><div class="row" style="margin-top:12px"><button class="btn" onclick="verifyPayment(${p.id})">Verify &amp; Mark Paid</button><button class="btn ghost" onclick="closeShot()">Close</button></div></div></div>`; };
+    window.closeShot = () => { $('#shotModal').innerHTML = ''; };
+    window.verifyPayment = pid => {
+      const p = DB.finePayments.find(x => String(x.id) === String(pid)); if (!p || p.verification_status !== 'pending_verification') return;
+      const f = DB.fines.find(x => String(x.id) === String(p.fine_id)); if (!f) { toast('The fine for this payment could not be found.'); return; }
+      const v = Math.max(0, Math.min(p.amount, f.amount - (f.paid_amount || 0)));
+      p.verification_status = 'verified'; p.rejection_reason = '';
+      f.paid_amount = (f.paid_amount || 0) + v;
+      f.status = f.paid_amount >= f.amount ? 'paid' : 'partially_paid';
+      const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = f.status === 'paid' ? 'paid' : 'pending';
+      push('fine_payments', q => q.update({ verification_status: 'verified' }).eq('id', pid));
+      push('fines', q => q.update({ status: f.status, paid_amount: f.paid_amount }).eq('id', f.id));
+      notify(f.member_email, `Your fine payment was verified: Rs ${v} via ${payMethodName(p.method)} for "${f.book_title}". ${f.status === 'paid' ? 'Your fine is now fully paid.' : 'Remaining balance: Rs ' + (f.amount - f.paid_amount) + '.'}`);
+      logActivity('Fine payment verified: Rs ' + v + ' for ' + f.member_email);
+      window.closeShot(); persist(); render(); toast('Payment verified — fine updated.');
+    };
+    window.rejectPayment = pid => {
+      const p = DB.finePayments.find(x => String(x.id) === String(pid)); if (!p || p.verification_status !== 'pending_verification') return;
+      const reason = prompt('Reason for rejecting this payment (the member will see it):', 'Screenshot is not clear. Please submit a clear screenshot showing the amount and transaction ID.');
+      if (reason === null) return;
+      const f = DB.fines.find(x => String(x.id) === String(p.fine_id));
+      p.verification_status = 'rejected'; p.rejection_reason = reason.trim();
+      if (f && f.status === 'verification_pending') { f.status = (f.paid_amount || 0) > 0 ? 'partially_paid' : 'pending'; const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = 'pending'; push('fines', q => q.update({ status: f.status }).eq('id', f.id)); }
+      push('fine_payments', q => q.update({ verification_status: 'rejected', rejection_reason: p.rejection_reason }).eq('id', pid));
+      if (f) notify(f.member_email, `Your fine payment for "${f.book_title}" could not be verified. Reason: ${p.rejection_reason} Please submit your payment screenshot again from My Fines.`);
+      logActivity('Fine payment rejected for ' + (f?.member_email || p.member_email || ''));
+      window.closeShot(); persist(); render(); toast('Payment rejected — the member has been notified.');
+    };
+    window.recordPay = id => { const f = DB.fines.find(x => x.id === id); if (!f) return; const amt = prompt('Payment amount (Rs). Outstanding: ' + (f.amount - (f.paid_amount || 0)), String(f.amount - (f.paid_amount || 0))); if (amt === null) return; const v = Math.max(0, Math.min(+amt || 0, f.amount - (f.paid_amount || 0))); f.paid_amount = (f.paid_amount || 0) + v; f.status = f.paid_amount >= f.amount ? 'paid' : 'partially_paid'; const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = f.status === 'paid' ? 'paid' : 'pending'; DB.finePayments.unshift({ id: Date.now(), fine_id: f.id, member_email: f.member_email, book_title: f.book_title || '', amount: v, method: 'cash', sender_name: '', transaction_ref: '', screenshot_url: '', verification_status: 'verified', rejection_reason: '', created_at: today() }); push('fines', q => q.update({ status: f.status, paid_amount: f.paid_amount }).eq('id', id)); push('fine_payments', q => q.insert({ fine_id: isNaN(+id) ? null : id, amount: v, method: 'cash' })); persist(); render(); toast('Payment recorded.'); };
     window.waiveFine = id => { const f = DB.fines.find(x => x.id === id); if (!f) return; f.status = 'waived'; const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = 'waived'; push('fines', q => q.update({ status: 'waived' }).eq('id', id)); persist(); render(); };
     render();
   }
@@ -210,7 +245,7 @@
         'Returned books': DB.transactions.filter(t => t.status === 'returned').length,
         'Overdue books': DB.transactions.filter(t => t.status === 'issued' && daysLate(t.due_date) > 0).length,
         'Fine collections (Rs)': DB.fines.reduce((a, f) => a + (f.paid_amount || 0), 0),
-        'Pending fines (Rs)': DB.fines.filter(f => f.status === 'pending' || f.status === 'partially_paid').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0),
+        'Pending fines (Rs)': DB.fines.filter(f => f.status === 'pending' || f.status === 'partially_paid' || f.status === 'verification_pending').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0),
         'Open book requests': DB.requests.filter(r => r.status === 'pending').length
       };
       $('#reportBox').innerHTML = Object.entries(R).map(([k, v]) => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0"><span>${k}</span><strong>${v}</strong></div>`).join('');
