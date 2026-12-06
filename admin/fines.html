@@ -3,10 +3,14 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2307332a'/><text x='50' y='67' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%23c9a227'>K</text></svg>">
 <link rel="stylesheet" href="../styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../js/config.js"></script><title>Fine Management — Kitab Hub</title><meta name="description" content="Manage fines."></head>
+<script src="../js/config.js"></script><title>Fine Management — Kitab Hub</title><meta name="description" content="Manage fines and verify online fine payments."></head>
 <body><div class="shell"><aside class="side" id="dside"></aside><div class="dmain"><header class="dtop" id="dtop"></header>
 <main class="dcontent">
-<h1 class="ptitle">Fine Management</h1><p class="psub">Record cash or simulated payments, support partial payments, or waive a fine. Statuses: Pending, Partially Paid, Paid, Waived.</p>
-<div class="stats"><div class="stat"><p>Outstanding</p><h3 id="fOut">–</h3><small>unpaid balance</small></div><div class="stat"><p>Collected</p><h3 id="fCollected">–</h3><small>payments recorded</small></div></div>
-<div id="adminFineList" class="list"></div></main></div></div>
+<h1 class="ptitle">Fine Management</h1><p class="psub">Verify online payments submitted by members — open the screenshot, match the amount, account and transaction ID, then approve or reject. Cash payments can still be recorded directly. Statuses: Pending, Verification Pending, Partially Paid, Paid, Waived.</p>
+<div class="stats"><div class="stat"><p>Outstanding</p><h3 id="fOut">–</h3><small>unpaid balance</small></div><div class="stat"><p>Collected</p><h3 id="fCollected">–</h3><small>verified payments recorded</small></div><div class="stat"><p>Awaiting Verification</p><h3 id="fPendingVer">–</h3><small>online payments to check</small></div></div>
+<h2 class="psec">Online Payment Verifications</h2>
+<div id="verifyList" class="list"></div>
+<h2 class="psec">All Fines</h2>
+<div id="adminFineList" class="list"></div>
+<div id="shotModal"></div></main></div></div>
 <script src="../js/common.js"></script><script src="../js/admin.js"></script></body></html>
