@@ -14,15 +14,17 @@ A complete, professional, responsive Library Management System for educational i
 
 **Public:** landing page with live search, featured books, services, how-it-works, about, contact, full catalog (search by title/author/category/ISBN, filters, sorting, suggestions), book detail pages with copy-level availability.
 
-**Members:** personal dashboard, currently borrowed books, full borrowing history, unavailable-book requests with availability notifications, fines with simulated payment, notification centre, profile and account settings. Members cannot issue books or modify library records.
+**Members:** personal dashboard, currently borrowed books, full borrowing history, unavailable-book requests with availability notifications, fines with online payment and screenshot submission, notification centre, profile and account settings. Members cannot issue books or modify library records.
 
-**Librarian:** statistics dashboard with charts, book CRUD with physical-copy generation, copy management, categories and authors, member management (search, history, deactivate), issue desk (available-copy assignment, borrowing limit, deactivated-member block), returns with automatic fine calculation, transaction register, fine management (partial payments, waivers), request management, notification/email centre, live reports with CSV export, and library settings (fine rate, loan period, borrowing limit — all applied by the workflows).
+**Paying a fine online (dummy demo accounts):** on **My Fines**, the member opens *Pay Fine Online*, chooses JazzCash, Easypaisa or Bank Transfer (all dummy demo accounts — no real gateway), enters the amount, sender name and transaction ID, and attaches the payment screenshot by upload, drag-and-drop or paste (Ctrl+V). The fine moves to **Verification Pending** — it is not paid yet. On **Fine Management**, the librarian opens the screenshot, checks the amount, account and transaction ID, then **Verify & Mark Paid** (full or partial) or **Reject** with a reason; the member is notified either way and can resubmit after a rejection. Cash payments can still be recorded directly by the librarian.
+
+**Librarian:** statistics dashboard with charts, book CRUD with physical-copy generation, copy management, categories and authors, member management (search, history, deactivate), issue desk (available-copy assignment, borrowing limit, deactivated-member block), returns with automatic fine calculation, transaction register, fine management (online payment verification queue with screenshots, cash payments, partial payments, waivers), request management, notification/email centre, live reports with CSV export, and library settings (fine rate, loan period, borrowing limit — all applied by the workflows).
 
 **Email:** notifications are generated for registration, issue, due-date, overdue, fine, return and availability events. Without SMTP credentials the system runs in **development mode**: events are logged to `email_logs` and shown in the admin centre — delivery is never faked.
 
 ## Setup
 
-1. Create a Supabase project and run `supabase/schema.sql`, then `supabase/schema-v2.sql`, in the SQL Editor.
+1. Create a Supabase project and run `supabase/schema.sql`, then `supabase/schema-v2.sql`, then `supabase/schema-v3.sql` (online fine-payment verification), in the SQL Editor.
 2. In Supabase Auth settings, enable sign-ups and (for instant demo logins) turn email confirmation off.
 3. Put the project URL and anon key in `js/config.js`.
 4. Serve the folder statically (e.g. `python3 -m http.server 8000`) or deploy to GitHub Pages.
