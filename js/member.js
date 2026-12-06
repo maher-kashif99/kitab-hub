@@ -10,7 +10,7 @@
 
   if ($('#mStats')) {
     const cur = myTx().filter(t => t.status === 'issued');
-    const pending = myFines().filter(f => f.status === 'pending' || f.status === 'partially_paid').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
+    const pending = myFines().filter(f => f.status === 'pending' || f.status === 'partially_paid' || f.status === 'verification_pending').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
     $('#mStats').innerHTML = `
       <div class="stat hero-stat"><span class="stat-ic">📚</span><p>Currently Borrowed</p><h3>${cur.length}</h3><small>books on loan</small></div>
       <div class="stat"><span class="stat-ic">🕘</span><p>Borrowing History</p><h3>${myTx().length}</h3><small>total transactions</small></div>
@@ -35,12 +35,86 @@
     window.cancelRequest = id => { const r = DB.requests.find(x => x.id === id); if (r) { r.status = 'cancelled'; push('requests', q => q.update({ status: 'cancelled' }).eq('id', id)); persist(); toast('Request cancelled.'); location.reload(); } };
   }
   if ($('#fineList')) {
+    let openFineId = null, shotData = '', draft = {};
+    const captureDraft = () => { const a = $('#payAmount'), s = $('#paySender'), r = $('#payRef'), m = document.querySelector('input[name="payMethod"]:checked'); if (a) draft = { amount: a.value, sender: s ? s.value : '', ref: r ? r.value : '', method: m ? m.value : '' }; };
+    const statusLabel = s => ({ pending: 'Pending', partially_paid: 'Partially Paid', paid: 'Paid', waived: 'Waived', verification_pending: 'Verification Pending' }[s] || s.replace(/_/g, ' '));
     const render = () => {
-      $('#fineList').innerHTML = myFines().map(f => `<div><strong>Rs ${f.amount}</strong> — ${esc(f.book_title || '')}<br><small>${f.days_late} day(s) late · Status: ${f.status.replace('_', ' ')} · Paid so far: Rs ${f.paid_amount || 0}</small>${f.status !== 'paid' && f.status !== 'waived' ? `<br><button class="btn small" style="margin-top:7px" onclick="payFine(${f.id})">Pay Now (Simulated)</button>` : ''}</div>`).join('') || '<div>No fines on your account.</div>';
-      const bal = myFines().filter(f => f.status === 'pending' || f.status === 'partially_paid').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
+      $('#fineList').innerHTML = myFines().map(f => {
+        const due = f.amount - (f.paid_amount || 0);
+        const pend = pendingPaymentFor(f.id);
+        const last = paymentsForFine(f.id)[0];
+        let html = `<div><strong>Rs ${f.amount}</strong> — ${esc(f.book_title || '')}<br><small>${f.days_late} day(s) late · Status: ${statusLabel(f.status)} · Paid so far: Rs ${f.paid_amount || 0}${due > 0 && f.status !== 'waived' ? ' · Amount due: Rs ' + due : ''}</small>`;
+        if (pend) html += `<br><span class="badge wait">Payment submitted — awaiting librarian verification</span><br><small>You sent Rs ${pend.amount} via ${esc(payMethodName(pend.method))}${pend.transaction_ref ? ' · Ref: ' + esc(pend.transaction_ref) : ''} on ${esc(String(pend.created_at || '').slice(0, 10))}. Your fine will be marked paid once the librarian verifies your screenshot.</small>`;
+        else if (last && last.verification_status === 'rejected') html += `<br><span class="badge bad">Last payment was not verified</span>${last.rejection_reason ? `<br><small>Reason: ${esc(last.rejection_reason)}. Please check the payment and submit a clear screenshot again.</small>` : ''}`;
+        else if (last && last.verification_status === 'verified') html += `<br><small>Last online payment verified: Rs ${last.amount} via ${esc(payMethodName(last.method))}.</small>`;
+        if (f.status !== 'paid' && f.status !== 'waived' && !pend) html += `<br><button class="btn small" style="margin-top:7px" onclick="payFine(${f.id})">${openFineId === f.id ? 'Close Payment Form' : 'Pay Fine Online'}</button>`;
+        return html + '</div>';
+      }).join('') || '<div>No fines on your account.</div>';
+      const bal = myFines().filter(f => f.status === 'pending' || f.status === 'partially_paid' || f.status === 'verification_pending').reduce((a, f) => a + (f.amount - (f.paid_amount || 0)), 0);
       const el = $('#fineBalance'); if (el) el.textContent = 'Rs ' + bal;
+      renderPanel();
     };
-    window.payFine = id => { const f = DB.fines.find(x => x.id === id); if (!f) return; f.paid_amount = f.amount; f.status = 'paid'; const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = 'paid'; push('fines', q => q.update({ status: 'paid', paid_amount: f.amount }).eq('id', id)); push('fine_payments', q => q.insert({ fine_id: isNaN(+id) ? null : id, amount: f.amount, method: 'simulated' })); notify(user.email, `Payment recorded: Rs ${f.amount} for the fine on "${f.book_title}" (simulated payment — no real gateway is connected).`); persist(); render(); toast('Fine paid (simulated).'); };
+    const renderPanel = () => {
+      const box = $('#payPanel'); if (!box) return;
+      const f = DB.fines.find(x => x.id === openFineId);
+      if (!f) { box.innerHTML = ''; return; }
+      const due = f.amount - (f.paid_amount || 0);
+      box.innerHTML = `<section class="pay-panel" id="payFormPanel">
+        <h2>Pay Fine Online — Rs ${due} due</h2>
+        <p class="psub" style="margin:4px 0 12px">Book: <strong>${esc(f.book_title || '')}</strong> · ${f.days_late} day(s) late. Follow the 3 steps below. These are dummy demo accounts — no real money is transferred.</p>
+        <h3 class="pay-step">Step 1 — Choose a payment method</h3>
+        <div class="pay-methods">${PAY_METHODS.map((m, i) => `<label class="pay-method"><input type="radio" name="payMethod" value="${m.id}" ${(draft.method ? draft.method === m.id : i === 0) ? 'checked' : ''}><span><strong>${m.name}</strong><br>Account Title: ${m.account_title}<br>Account / IBAN: <strong>${m.account_number}</strong><br><small>${m.hint}</small></span></label>`).join('')}</div>
+        <h3 class="pay-step">Step 2 — Enter the payment details</h3>
+        <div class="pay-grid">
+          <label>Amount paid (Rs)<input type="number" id="payAmount" min="1" max="${due}" value="${esc(draft.amount || due)}"></label>
+          <label>Your name on the sending account<input type="text" id="paySender" placeholder="e.g. Demo Student" value="${esc(draft.sender !== undefined ? draft.sender : (user.name || ''))}"></label>
+          <label>Transaction ID / Reference<input type="text" id="payRef" placeholder="Shown on your payment receipt" value="${esc(draft.ref || '')}"></label>
+        </div>
+        <h3 class="pay-step">Step 3 — Attach the payment screenshot</h3>
+        <div class="dropzone" id="shotDrop" tabindex="0">
+          <p><strong>Click to upload</strong>, drag and drop the screenshot here, or press <strong>Ctrl+V</strong> to paste it.</p>
+          <p><small>PNG or JPG. The screenshot must show the amount, the receiving account and the transaction ID.</small></p>
+          <input type="file" id="shotFile" accept="image/png,image/jpeg,image/webp" hidden>
+          <div id="shotPreview">${shotData ? `<img src="${shotData}" alt="Payment screenshot preview"><br><button type="button" class="btn small ghost" onclick="clearShot(event)">Remove screenshot</button>` : ''}</div>
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn" onclick="submitFinePayment(${f.id})">Submit for Verification</button><button class="btn ghost" onclick="payFine(${f.id})">Cancel</button></div>
+        <p id="payMsg" class="pay-msg"></p>
+      </section>`;
+      const dz = $('#shotDrop'), fi = $('#shotFile');
+      const take = async file => { captureDraft(); try { shotData = await readScreenshot(file); renderPanel(); toast('Screenshot attached.'); } catch (e) { const m = $('#payMsg'); if (m) m.innerHTML = '<span class="err">' + esc(e.message) + '</span>'; } };
+      dz.addEventListener('click', e => { if (e.target.closest('button') || e.target.closest('input')) return; fi.click(); });
+      fi.addEventListener('change', () => { if (fi.files[0]) take(fi.files[0]); });
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+      dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); const file = [...(e.dataTransfer.files || [])].find(x => /^image\//.test(x.type)); if (file) take(file); });
+      dz.addEventListener('paste', e => { const item = [...(e.clipboardData?.items || [])].find(x => /^image\//.test(x.type)); if (item) { e.preventDefault(); take(item.getAsFile()); } });
+      dz.focus();
+    };
+    window.clearShot = e => { if (e) e.stopPropagation(); captureDraft(); shotData = ''; renderPanel(); };
+    window.payFine = id => { openFineId = openFineId === id ? null : id; shotData = ''; draft = {}; render(); const p = $('#payFormPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    window.submitFinePayment = id => {
+      const f = DB.fines.find(x => x.id === id); if (!f) return;
+      const msg = $('#payMsg');
+      const due = f.amount - (f.paid_amount || 0);
+      const amount = Math.round(+$('#payAmount').value || 0);
+      const method = (document.querySelector('input[name="payMethod"]:checked') || {}).value || PAY_METHODS[0].id;
+      const sender = $('#paySender').value.trim();
+      const ref = $('#payRef').value.trim();
+      if (amount < 1 || amount > due) { msg.innerHTML = '<span class="err">Enter an amount between Rs 1 and Rs ' + due + '.</span>'; return; }
+      if (!sender) { msg.innerHTML = '<span class="err">Enter the name on the sending account so the librarian can match your payment.</span>'; return; }
+      if (!ref) { msg.innerHTML = '<span class="err">Enter the transaction ID / reference from your receipt.</span>'; return; }
+      if (!shotData) { msg.innerHTML = '<span class="err">Attach your payment screenshot — upload it, drop it in the box, or paste it with Ctrl+V.</span>'; return; }
+      const payment = { id: Date.now(), fine_id: f.id, member_email: user.email, book_title: f.book_title || '', amount, method, sender_name: sender, transaction_ref: ref, screenshot_url: shotData, verification_status: 'pending_verification', rejection_reason: '', created_at: today() };
+      DB.finePayments.unshift(payment);
+      f.status = 'verification_pending';
+      const t = DB.transactions.find(x => x.id === f.transaction_id); if (t) t.fine_status = 'verification_pending';
+      push('fines', q => q.update({ status: 'verification_pending' }).eq('id', id));
+      push('fine_payments', q => q.insert({ fine_id: isNaN(+id) ? null : id, member_email: user.email, book_title: f.book_title || '', amount, method, sender_name: sender, transaction_ref: ref, screenshot_url: shotData, verification_status: 'pending_verification' }));
+      notify(user.email, `Fine payment submitted for verification: Rs ${amount} via ${payMethodName(method)} for "${f.book_title}". The librarian will verify your screenshot before the fine is marked paid.`);
+      logActivity('Fine payment submitted for verification: Rs ' + amount + ' (' + payMethodName(method) + ') by ' + user.email);
+      openFineId = null; shotData = ''; draft = {}; persist(); render();
+      toast('Payment submitted. The librarian will verify your screenshot.');
+    };
     render();
   }
   if ($('#notifList')) $('#notifList').innerHTML = DB.notifications.filter(n => !n.user_email || n.user_email === user.email).map(n => `<div>${esc(n.message)}<br><small>${esc(n.created_at || '')}</small></div>`).join('') || '<div>No notifications yet.</div>';
