@@ -51,9 +51,14 @@ Test areas follow the master specification (§16). "Pass" means the expected beh
 ## 6. Fines
 | # | Case | Expected |
 |---|---|---|
-| F1 | Member pays a fine (simulated) | Status becomes Paid; balance updates. |
-| F2 | Librarian records a partial payment | Status becomes Partially Paid with the correct remaining balance. |
-| F3 | Librarian waives a fine | Status becomes Waived; member balance drops to zero for that fine. |
+| F1 | Member opens Pay Fine Online | Dummy JazzCash, Easypaisa and Bank Transfer accounts are shown with the amount due. |
+| F2 | Member submits a payment without a screenshot, sender name or transaction ID | Submission is blocked with a clear message for each missing item. |
+| F3 | Member attaches a screenshot by upload, drag-and-drop and Ctrl+V paste | The screenshot preview appears in all three cases. |
+| F4 | Member submits a valid online payment | Fine status becomes Verification Pending; the balance is NOT cleared yet; the payment appears in the librarian verification queue with its screenshot. |
+| F5 | Librarian opens the screenshot and verifies a full payment | Payment becomes Verified; fine becomes Paid; member is notified. |
+| F6 | Librarian verifies a partial payment | Fine becomes Partially Paid with the correct remaining balance. |
+| F7 | Librarian rejects a payment with a reason | Payment becomes Rejected; fine returns to Pending; member sees the reason and can submit again. |
+| F8 | Librarian records a cash payment / waives a fine | Status becomes Paid / Partially Paid / Waived as before; member balance updates. |
 
 ## 7. Reports
 | # | Case | Expected |
